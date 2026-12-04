@@ -53,7 +53,11 @@ function fromFsrs(base: Card, f: FsrsCard): Card {
   }
 }
 
-export const GRADES = [Rating.Again, Rating.Hard, Rating.Good, Rating.Easy] as Grade[]
+/**
+ * Pass/fail grading: "Errei" is Again, "Acertei" is Good. FSRS treats Hard as a
+ * pass, so offering it as a softer "wrong" would teach the model the opposite.
+ */
+export const GRADES = [Rating.Again, Rating.Good] as Grade[]
 
 export function formatInterval(ms: number): string {
   const min = ms / 60_000
@@ -67,7 +71,7 @@ export function formatInterval(ms: number): string {
   return `${+(d / 365).toFixed(1)}a`
 }
 
-/** Interval label for each of the 4 buttons. */
+/** Interval label for each answer button. */
 export function previewIntervals(card: Card, config: DeckConfig = DEFAULT_DECK_CONFIG, now = new Date()): string[] {
   const preview = scheduler(config).repeat(toFsrs(card), now)
   return GRADES.map((g) => formatInterval(preview[g].card.due.getTime() - now.getTime()))

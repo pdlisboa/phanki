@@ -27,9 +27,7 @@ interface Current {
 
 const BUTTONS = [
   { label: 'Errei', key: '1', className: 'border-red-500/40 hover:bg-red-500/10 text-red-600 dark:text-red-400' },
-  { label: 'Difícil', key: '2', className: 'border-orange-500/40 hover:bg-orange-500/10 text-orange-600 dark:text-orange-400' },
-  { label: 'Bom', key: '3', className: 'border-green-500/40 hover:bg-green-500/10 text-green-600 dark:text-green-400' },
-  { label: 'Fácil', key: '4', className: 'border-sky-500/40 hover:bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  { label: 'Acertei', key: '2', className: 'border-green-500/40 hover:bg-green-500/10 text-green-600 dark:text-green-400' },
 ]
 
 function CardHtml({ html, onClick }: { html: string; onClick: (e: React.MouseEvent) => void }) {
@@ -149,11 +147,11 @@ export function StudyPage() {
         }
         return
       }
-      const idx = ['1', '2', '3', '4'].indexOf(e.key)
+      const idx = BUTTONS.findIndex((b) => b.key === e.key)
       if (idx >= 0) void answer(GRADES[idx])
       else if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault()
-        void answer(GRADES[2])
+        void answer(GRADES[1])
       }
     }
     window.addEventListener('keydown', onKey)
@@ -240,7 +238,7 @@ export function StudyPage() {
                 Mostrar resposta
               </Button>
             ) : (
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {BUTTONS.map((b, i) => (
                   <Button key={b.key} variant="outline" className={cn('h-16 flex-col gap-0.5', b.className)} onClick={() => void answer(GRADES[i])}>
                     <span className="text-xs opacity-80">{intervals[i]}</span>
@@ -249,7 +247,7 @@ export function StudyPage() {
                 ))}
               </div>
             )}
-            <p className="mt-2 hidden text-center text-xs text-muted-foreground md:block">Espaço: mostrar/bom · 1–4: responder · R: repetir áudio · U: desfazer</p>
+            <p className="mt-2 hidden text-center text-xs text-muted-foreground md:block">Espaço: mostrar/acertei · 1: errei · 2: acertei · R: repetir áudio · U: desfazer</p>
           </div>
         </>
       )}
