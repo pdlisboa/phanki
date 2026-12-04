@@ -29,6 +29,17 @@ export async function addLocalMedia(name: string, blob: Blob) {
   scheduleSync()
 }
 
+/** First format this browser records, with the extension the server accepts for it. */
+export function recordingFormat(isSupported: (mime: string) => boolean): { mime: string; ext: string } | undefined {
+  const formats = [
+    { mime: 'audio/webm;codecs=opus', ext: 'webm' },
+    { mime: 'audio/webm', ext: 'webm' },
+    { mime: 'audio/mp4', ext: 'm4a' },
+    { mime: 'audio/ogg;codecs=opus', ext: 'ogg' },
+  ]
+  return formats.find((f) => isSupported(f.mime))
+}
+
 const SOUND_RE = /\[sound:([^\]]+)\]/g
 const SRC_RE = /<img[^>]+src=["']([^"']+)["']/gi
 
