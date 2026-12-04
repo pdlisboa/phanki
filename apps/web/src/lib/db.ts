@@ -7,6 +7,8 @@ export type Local<T> = T & { dirty?: 0 | 1 }
 export interface MediaBlob {
   name: string
   blob: Blob
+  /** Recorded on this device and not uploaded yet */
+  pending?: 0 | 1
 }
 
 class PhankiDB extends Dexie {
@@ -27,6 +29,7 @@ class PhankiDB extends Dexie {
       revlogs: 'id, cardId, deckId, review, dirty',
       media: 'name',
     })
+    this.version(2).stores({ media: 'name, pending' })
   }
 }
 

@@ -13,7 +13,7 @@ import { liveDecks } from '@/lib/repo'
 import { GRADES, answerCard, previewIntervals } from '@/lib/scheduler'
 import { playSound, soundsIn, useCardHtml } from '@/lib/media'
 import { speak, stopSpeaking } from '@/lib/tts'
-import { getSettings } from '@/lib/settings'
+import { ttsAutoplay } from '@/lib/settings'
 import { sync } from '@/lib/sync'
 import { cn } from '@/lib/utils'
 
@@ -87,9 +87,9 @@ export function StudyPage() {
       const already = side === 'answer' ? new Set(soundsIn(current.question)) : new Set<string>()
       const sounds = soundsIn(html).filter((s) => !already.has(s))
       if (sounds.length) return void playSound(sounds[0])
-      if (getSettings().autoplay === side) void speak(ttsText)
+      if (queue && ttsAutoplay(queue.config) === side) void speak(ttsText)
     },
-    [current, ttsText],
+    [current, queue, ttsText],
   )
 
   useEffect(() => {

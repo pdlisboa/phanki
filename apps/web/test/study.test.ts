@@ -4,6 +4,7 @@ import { Rating } from 'ts-fsrs'
 import { db, save } from '@/lib/db'
 import { addNote, createDeck, liveDecks, updateDeckConfig } from '@/lib/repo'
 import { allDeckCounts, buildQueue, nextCard } from '@/lib/queue'
+import { ttsAutoplay, setSettings } from '@/lib/settings'
 import { answerCard, formatInterval, previewIntervals, retrievability } from '@/lib/scheduler'
 
 const basic = BUILTIN_NOTETYPES.find((n) => n.id === BASIC_ID)! as any
@@ -91,5 +92,15 @@ describe('queue', () => {
     await save('cards', cards.map((c, i) => (i === 0 ? { ...c, state: CardState.Learning, due: now + 5 * MIN, stability: 1, difficulty: 5 } : { ...c, deleted: 1 as const })))
     const q = await buildQueue(decks.find((d) => d.id === deck.id)!, decks, now)
     expect(nextCard(q, 0, now)!.id).toBe(cards[0].id)
+  })
+})
+
+describe('tts autoplay', () => {
+  it("follows the deck's choice, or this device's setting", () => {
+    setSettings({ autoplay: 'answer' })
+    expect(ttsAutoplay({ ttsAutoplay: 'device' })).toBe('answer')
+    expect(ttsAutoplay({ ttsAutoplay: 'question' })).toBe('question')
+    expect(ttsAutoplay({ ttsAutoplay: 'off' })).toBe('off')
+    expect(ttsAutoplay(DEFAULT_DECK_CONFIG)).toBe('answer')
   })
 })

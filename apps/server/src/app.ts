@@ -17,6 +17,9 @@ const MIME: Record<string, string> = {
   '.mp4': 'video/mp4', '.webm': 'video/webm',
 }
 
+const MAX_UPLOAD = 10 * 1024 * 1024
+const UPLOAD_EXT = new Set(['.webm', '.ogg', '.mp3', '.m4a', '.mp4', '.wav'])
+
 export interface AppOptions {
   db: Db
   dataDir: string
@@ -82,6 +85,24 @@ export function createApp(opts: AppOptions) {
     if (!file || !fs.existsSync(file)) return c.json({ error: 'not found' }, 404)
     const type = MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream'
     return c.body(fs.readFileSync(file), 200, { 'Content-Type': type, 'Cache-Control': 'private, max-age=31536000' })
+  })
+
+  // Audio recorded in the editor. Names are client-made and unique, so an existing
+  // file is a retried upload: keep it and report success.
+  app.put('/api/media/:name', bodyLimit({ maxSize: MAX_UPLOAD, onError: (c) => c.json({ error: 'Arquivo grande demais' }, 413) }), async (c) => {
+    const name = safeMediaName(decodeURIComponent(c.req.param('name')))
+    if (!name || !UPLOAD_EXT.has(path.extname(name).toLowerCase())) return c.json({ error: 'Nome de arquivo inválido' }, 400)
+    const file = path.join(mediaDir, name)
+    if (!fs.existsSync(file)) {
+      const body = new Uint8Array(await c.req.arrayBuffer())
+      if (!body.length) return c.json({ error: 'Arquivo vazio' }, 400)
+      fs.mkdirSync(mediaDir, { recursive: true })
+      // Write then rename, so a reader never sees half a file.
+      const tmp = `${file}.${process.pid}.tmp`
+      fs.writeFileSync(tmp, body)
+      fs.renameSync(tmp, file)
+    }
+    return c.json({ name })
   })
 
   if (opts.webDir && fs.existsSync(opts.webDir)) {

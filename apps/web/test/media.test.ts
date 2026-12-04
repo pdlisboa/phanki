@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { db } from '@/lib/db'
 import { login } from '@/lib/api'
-import { playSound, soundsIn, useCardHtml } from '@/lib/media'
+import { addLocalMedia, playSound, recordingFormat, soundsIn, useCardHtml } from '@/lib/media'
 import { mockServer } from './server'
 
 const server = mockServer()
@@ -35,6 +35,12 @@ describe('media', () => {
     expect(result.current).not.toContain('javascript:')
     expect(result.current).toContain('href="https://example.com"')
     expect(result.current).not.toContain('data:text/html')
+  })
+
+  it('records in the first supported format, with an extension the server accepts', () => {
+    expect(recordingFormat(() => true)).toEqual({ mime: 'audio/webm;codecs=opus', ext: 'webm' })
+    expect(recordingFormat((m) => m === 'audio/mp4')).toEqual({ mime: 'audio/mp4', ext: 'm4a' })
+    expect(recordingFormat(() => false)).toBeUndefined()
   })
 
   it('lists sounds', () => {
@@ -73,5 +79,14 @@ describe('media', () => {
     expect(pause).toHaveBeenCalledTimes(1)
     await playSound('nope.mp3')
     expect(play).toHaveBeenCalledTimes(2)
+  })
+
+  it('plays a recording from this device before it is uploaded', async () => {
+    const { Blob: NodeBlob } = await import('node:buffer')
+    await addLocalMedia('rec-local.webm', new NodeBlob([new Uint8Array([1])]) as unknown as Blob)
+    server.fetchMock.mockClear()
+    await playSound('rec-local.webm')
+    expect(play).toHaveBeenCalled()
+    expect(server.fetchMock).not.toHaveBeenCalled()
   })
 })

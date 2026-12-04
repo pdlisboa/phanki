@@ -12,7 +12,8 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDecks, useNotetypes } from '@/hooks/use-decks'
 import { db } from '@/lib/db'
 import { addNote, deleteNote, updateNote } from '@/lib/repo'
-import { useCardHtml } from '@/lib/media'
+import { playSound, useCardHtml } from '@/lib/media'
+import { AudioRecorder } from '@/components/audio-recorder'
 import { speak } from '@/lib/tts'
 import { RichField, RichToolbar } from '@/components/rich-field'
 import { nextClozeNumber, wrapSelectionInCloze } from '@/lib/rich-text'
@@ -21,7 +22,16 @@ const LAST_KEY = 'phanki.editor.last'
 
 function Preview({ html }: { html: string }) {
   const out = useCardHtml(html)
-  return <div className="card-content min-h-24 rounded-lg border bg-muted/30 p-4 text-center" dangerouslySetInnerHTML={{ __html: out }} />
+  return (
+    <div
+      className="card-content min-h-24 rounded-lg border bg-muted/30 p-4 text-center"
+      dangerouslySetInnerHTML={{ __html: out }}
+      onClick={(e) => {
+        const el = (e.target as HTMLElement).closest('[data-sound]') as HTMLElement | null
+        if (el?.dataset.sound) void playSound(decodeURIComponent(el.dataset.sound))
+      }}
+    />
+  )
 }
 
 export function EditorPage() {
@@ -153,11 +163,17 @@ export function EditorPage() {
             <div key={name + i} className="grid gap-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor={`f${i}`}>{name}</Label>
-                {i === (notetype.ttsField ?? 0) && (
-                  <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => void speak(stripHtml(values[i]))} aria-label="Ouvir">
-                    <Volume2 className="size-4" />
-                  </Button>
-                )}
+                <div className="flex items-center">
+                  <AudioRecorder
+                    label={`Gravar áudio em ${name}`}
+                    onRecorded={(file) => setFields((prev) => notetype.fields.map((_f, j) => (j === i ? `${prev[j] ?? ''}[sound:${file}]` : (prev[j] ?? ''))))}
+                  />
+                  {i === (notetype.ttsField ?? 0) && (
+                    <Button type="button" variant="ghost" size="icon" className="size-7" onClick={() => void speak(stripHtml(values[i]))} aria-label="Ouvir">
+                      <Volume2 className="size-4" />
+                    </Button>
+                  )}
+                </div>
               </div>
               <RichField
                 id={`f${i}`}

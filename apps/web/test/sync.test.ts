@@ -4,6 +4,10 @@ import { db, save, table } from '@/lib/db'
 import { AuthError, api, fetchMedia, login, serverUrl } from '@/lib/api'
 import { getSettings, setSettings, useSettings } from '@/lib/settings'
 import { fullResync, scheduleSync, startSyncLoop, sync, useSyncState } from '@/lib/sync'
+import { addLocalMedia } from '@/lib/media'
+import fs from 'node:fs'
+import { Blob as NodeBlob } from 'node:buffer'
+import path from 'node:path'
 import { mockServer } from './server'
 
 const server = mockServer()
@@ -89,6 +93,35 @@ describe('sync', () => {
     expect(getSettings().cursor).toBeGreaterThan(0)
     expect(result.current).toMatchObject({ status: 'idle', pending: 0 })
     expect(result.current.lastSync).toBeGreaterThan(0)
+  })
+
+  // Node's Blob: fake-indexeddb cannot clone jsdom's.
+  const blob = (bytes: number[]) => new NodeBlob([new Uint8Array(bytes)]) as unknown as Blob
+
+  it('uploads recorded media before pushing notes, once', async () => {
+    await addLocalMedia('rec-a.webm', blob([4, 5, 6]))
+    await addLocalMedia('rec-bad.exe', blob([1]))
+    await save('notes', [{ id: 'n-rec', notetypeId: 'nt-basic', deckId: 'd', fields: ['[sound:rec-a.webm]', ''], tags: [], updatedAt: 0 }])
+    await sync()
+    const calls = server.fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${new URL(String(url)).pathname}`)
+    expect(calls.indexOf('PUT /api/media/rec-a.webm')).toBeLessThan(calls.indexOf('POST /api/sync'))
+    expect([...fs.readFileSync(path.join(server.dataDir, 'media', 'rec-a.webm'))]).toEqual([4, 5, 6])
+    // The refused file stops being retried but stays playable here.
+    expect(await db.media.where('pending').equals(1).count()).toBe(0)
+    expect(await db.media.get('rec-bad.exe')).toBeTruthy()
+
+    server.fetchMock.mockClear()
+    await sync()
+    expect(server.fetchMock.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
+  })
+
+  it('keeps media pending when the upload fails on the network', async () => {
+    await addLocalMedia('rec-b.webm', blob([1]))
+    server.fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await sync()
+    expect((await db.media.get('rec-b.webm'))!.pending).toBe(1)
+    await sync()
+    expect((await db.media.get('rec-b.webm'))!.pending).toBe(0)
   })
 
   it('keeps a newer local edit over an older server copy', async () => {

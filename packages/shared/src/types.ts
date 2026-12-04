@@ -13,6 +13,8 @@ export interface DeckConfig {
   maxInterval: number
   learningSteps: string[]
   relearningSteps: string[]
+  /** Read the TTS field aloud when the card side has no audio of its own; 'device' follows the app setting */
+  ttsAutoplay: 'device' | 'question' | 'answer' | 'off'
 }
 
 /** Daily limit shown as "Sem limite"; high enough that no study day reaches it. */
@@ -25,6 +27,7 @@ export const DEFAULT_DECK_CONFIG: DeckConfig = {
   maxInterval: 36500,
   learningSteps: ['1m', '10m'],
   relearningSteps: ['10m'],
+  ttsAutoplay: 'device',
 }
 
 export interface Deck extends SyncFields {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import DOMPurify from 'dompurify'
 import { db } from './db'
 import { fetchMedia } from './api'
+import { scheduleSync } from './sync'
 
 const urls = new Map<string, string>()
 
@@ -20,6 +21,23 @@ async function mediaUrl(name: string): Promise<string | undefined> {
   const url = URL.createObjectURL(row.blob)
   urls.set(name, url)
   return url
+}
+
+/** Keeps a file made on this device (a recording) and queues it for upload. */
+export async function addLocalMedia(name: string, blob: Blob) {
+  await db.media.put({ name, blob, pending: 1 })
+  scheduleSync()
+}
+
+/** First format this browser records, with the extension the server accepts for it. */
+export function recordingFormat(isSupported: (mime: string) => boolean): { mime: string; ext: string } | undefined {
+  const formats = [
+    { mime: 'audio/webm;codecs=opus', ext: 'webm' },
+    { mime: 'audio/webm', ext: 'webm' },
+    { mime: 'audio/mp4', ext: 'm4a' },
+    { mime: 'audio/ogg;codecs=opus', ext: 'ogg' },
+  ]
+  return formats.find((f) => isSupported(f.mime))
 }
 
 const SOUND_RE = /\[sound:([^\]]+)\]/g

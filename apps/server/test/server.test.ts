@@ -100,6 +100,23 @@ describe('server', () => {
     expect(again).toMatchObject({ decks: 0, cards: 0 })
   })
 
+  it('stores uploaded audio once and serves it', async () => {
+    const t = await token()
+    const put = (name: string, body: BodyInit) => app.request(`/api/media/${encodeURIComponent(name)}`, { method: 'PUT', headers: { Authorization: `Bearer ${t}` }, body })
+    expect((await put('rec-1.webm', new Uint8Array([1, 2, 3]))).status).toBe(200)
+    // A retry with the same name keeps the first upload.
+    expect((await put('rec-1.webm', new Uint8Array([9]))).status).toBe(200)
+    const got = await app.request('/api/media/rec-1.webm', { headers: { Authorization: `Bearer ${t}` } })
+    expect(new Uint8Array(await got.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]))
+
+    expect((await put('evil.html', new Uint8Array([1]))).status).toBe(400)
+    expect((await put('../rec-2.webm', new Uint8Array([1]))).status).toBe(200) // stored as its basename
+    expect((await put('empty.ogg', new Uint8Array())).status).toBe(400)
+    expect((await put('big.webm', new Uint8Array(10 * 1024 * 1024 + 1))).status).toBe(413)
+    const anon = await app.request('/api/media/x.webm', { method: 'PUT', body: new Uint8Array([1]) })
+    expect(anon.status).toBe(401)
+  })
+
   it('refuses media path traversal', async () => {
     const t = await token()
     const res = await app.request('/api/media/..%2Fphanki.db', { headers: { Authorization: `Bearer ${t}` } })
