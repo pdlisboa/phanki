@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { TABLES, shouldApply, type SyncRecord, type SyncResponse, type TableName } from '@phanki/shared'
 import { db, setWriteListener, table } from './db'
-import { api, AuthError } from './api'
+import { api, AuthError, HttpError, uploadMedia } from './api'
 import { getSettings, setSettings } from './settings'
 import { restoreNotesOfLiveCards } from './repo'
 
@@ -36,8 +36,26 @@ async function collectDirty(): Promise<SyncRecord[]> {
   return out
 }
 
+/**
+ * Uploads media recorded on this device. Runs before notes are pushed, so a note
+ * never reaches other devices ahead of its audio.
+ */
+async function uploadPendingMedia() {
+  for (const { name, blob } of await db.media.where('pending').equals(1).toArray()) {
+    try {
+      await uploadMedia(name, blob)
+    } catch (e) {
+      // The server refused this file for good (too big, bad type): stop retrying it.
+      // It still plays on this device.
+      if (!(e instanceof HttpError && e.status >= 400 && e.status < 500)) throw e
+      console.warn(`media ${name} refused:`, e.message)
+    }
+    await db.media.update(name, { pending: 0 })
+  }
+}
+
 async function countDirty() {
-  let n = 0
+  let n = await db.media.where('pending').equals(1).count()
   for (const name of TABLES) n += await table(name).where('dirty').equals(1).count()
   return n
 }
@@ -89,6 +107,7 @@ async function runOnce() {
   }
   setState({ status: 'syncing' })
   try {
+    await uploadPendingMedia()
     for (let guard = 0; guard < 1000; guard++) {
       const pushed = await collectDirty()
       const res = await api<SyncResponse>('/api/sync', { method: 'POST', body: JSON.stringify({ cursor: getSettings().cursor, changes: pushed }) })

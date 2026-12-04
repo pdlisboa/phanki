@@ -3,6 +3,15 @@ import { isNative } from './platform'
 
 export class AuthError extends Error {}
 
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
 export function serverUrl(): string {
   const s = getSettings().serverUrl.trim().replace(/\/+$/, '')
   if (s) return s
@@ -24,7 +33,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    throw new Error(body.error ?? `Erro ${res.status}`)
+    throw new HttpError(body.error ?? `Erro ${res.status}`, res.status)
   }
   return res.json() as Promise<T>
 }
@@ -36,6 +45,10 @@ export async function login(url: string, email: string, password: string) {
   if (normalized !== prev.serverUrl) setSettings({ serverUrl: normalized, cursor: 0 })
   const { token } = await api<{ token: string }>('/api/login', { method: 'POST', body: JSON.stringify({ email, password }) })
   setSettings({ token })
+}
+
+export async function uploadMedia(name: string, blob: Blob) {
+  await api<{ name: string }>(`/api/media/${encodeURIComponent(name)}`, { method: 'PUT', body: await blob.arrayBuffer() })
 }
 
 export async function fetchMedia(name: string): Promise<Blob> {
