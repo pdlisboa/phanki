@@ -157,11 +157,12 @@ export async function importApkg(
         deckId: deckIds.get(noteDeck.get(n.id) ?? -1) ?? [...deckIds.values()][0],
         fields: n.flds.split('\x1f'),
         tags: n.tags.trim() ? n.tags.trim().split(/\s+/) : [],
-        updatedAt: now,
+        // Beat any newer edit or deletion so a re-import always wins.
+        updatedAt: Math.max(now, (opts.store.get<Note>('notes', id)?.updatedAt ?? 0) + 1),
       } satisfies Note)
     }
 
-    // Cards (never overwrite scheduling of a card already in Phanki)
+    // Cards (never overwrite scheduling of a live card already in Phanki; deleted ones come back)
     const cardIds = new Map<number, { id: string; deckId: string }>()
     let cardCount = 0
     for (const c of cardRows) {
@@ -170,8 +171,11 @@ export async function importApkg(
       if (!noteId || !deckId) continue
       const id = `anki-c-${noteId.slice(7)}-${c.ord}`
       cardIds.set(c.id, { id, deckId })
-      if (opts.store.get('cards', id)) continue
-      push('cards', { ...mapCard(c, crt, now, opts.resetProgress), id, noteId, deckId, ord: c.ord, updatedAt: now } satisfies Card)
+      const existing = opts.store.get<Card>('cards', id)
+      if (existing && !existing.deleted) continue
+      // Must beat the deletion's timestamp or last-write-wins keeps the card deleted.
+      const updatedAt = Math.max(now, (existing?.updatedAt ?? 0) + 1)
+      push('cards', { ...mapCard(c, crt, now, opts.resetProgress), id, noteId, deckId, ord: c.ord, updatedAt } satisfies Card)
       cardCount++
     }
 

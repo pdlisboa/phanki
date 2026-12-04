@@ -114,6 +114,32 @@ describe('modern .apkg import', () => {
     expect(store.get<any>('cards', 'anki-c-cz-1')).toMatchObject({ state: CardState.New, reps: 0 })
   })
 
+  it('brings cards back when a deleted deck is imported again', async () => {
+    const store = createStore(openDb(path.join(dir, `db-${Math.random()}`)))
+    const opts = { store, mediaDir: path.join(dir, 'm3'), resetProgress: false }
+    await importApkg(await modernApkg(), opts)
+    // What deleting the deck on a client syncs back: deck, notes and cards marked deleted.
+    const later = Date.now() + 1000
+    const deck = store.findDeckByName('English::Grammar')!
+    const del = <T extends object>(row: T) => ({ ...row, deleted: 1 as const, updatedAt: later })
+    store.apply([
+      { table: 'decks', data: del(store.get<any>('decks', deck.id)) },
+      ...['anki-n-cz', 'anki-n-bs'].map((id) => ({ table: 'notes' as const, data: del(store.get<any>('notes', id)) })),
+      ...['anki-c-cz-0', 'anki-c-cz-1', 'anki-c-bs-0'].map((id) => ({ table: 'cards' as const, data: del(store.get<any>('cards', id)) })),
+    ])
+
+    // The deleting device's clock ran ahead of the server's.
+    const res = await importApkg(await modernApkg(), { ...opts, now: later - 500 })
+    expect(res.cards).toBe(3)
+    expect(store.get<any>('notes', 'anki-n-cz').deleted).toBeFalsy()
+    const newDeck = store.findDeckByName('English::Grammar')!
+    for (const id of ['anki-c-cz-0', 'anki-c-cz-1', 'anki-c-bs-0']) {
+      const card = store.get<any>('cards', id)
+      expect(card.deleted).toBeFalsy()
+      expect(card.deckId).toBe(newDeck.id)
+    }
+  })
+
   it('rejects files without a collection', async () => {
     const zip = new JSZip()
     zip.file('readme.txt', 'nope')
