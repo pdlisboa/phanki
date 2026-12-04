@@ -34,3 +34,4 @@ No Anki: *Arquivo → Exportar → Pacote de deck (.apkg)*, incluindo a mídia. 
 | `U` ou `Ctrl/⌘+Z` | Desfazer a última resposta |
 | `Ctrl/⌘+Enter` | Salvar no editor |
 | `Ctrl/⌘+Shift+C` | Criar lacuna cloze com o texto selecionado |
+| `Ctrl/⌘+B` `I` `U` | Negrito, itálico e sublinhado no editor (cores e tachado ficam na barra acima dos campos) |

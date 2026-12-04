@@ -8,13 +8,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDecks, useNotetypes } from '@/hooks/use-decks'
 import { db } from '@/lib/db'
 import { addNote, deleteNote, updateNote } from '@/lib/repo'
 import { useCardHtml } from '@/lib/media'
 import { speak } from '@/lib/tts'
+import { RichField, RichToolbar } from '@/components/rich-field'
+import { nextClozeNumber, wrapSelectionInCloze } from '@/lib/rich-text'
 
 const LAST_KEY = 'phanki.editor.last'
 
@@ -42,7 +43,8 @@ export function EditorPage() {
   const [tags, setTags] = useState('')
   const [previewOrd, setPreviewOrd] = useState(0)
   const [side, setSide] = useState<'q' | 'a'>('q')
-  const firstField = useRef<HTMLTextAreaElement>(null)
+  const firstField = useRef<HTMLDivElement>(null)
+  const fieldEls = useRef<(HTMLDivElement | null)[]>([])
 
   useEffect(() => {
     if (!noteId) return
@@ -89,13 +91,11 @@ export function EditorPage() {
   }
 
   function wrapCloze() {
-    const el = document.activeElement
-    if (!(el instanceof HTMLTextAreaElement)) return
-    const idx = Number(el.dataset.idx)
-    const n = Math.max(0, ...values.flatMap((v) => [...v.matchAll(/\{\{c(\d+)::/g)].map((m) => Number(m[1])))) + 1
-    const v = values[idx]
-    const next = `${v.slice(0, el.selectionStart)}{{c${n}::${v.slice(el.selectionStart, el.selectionEnd)}}}${v.slice(el.selectionEnd)}`
-    setFields(values.map((x, i) => (i === idx ? next : x)))
+    const idx = fieldEls.current.findIndex((el) => el?.contains(document.getSelection()?.anchorNode ?? null))
+    const el = fieldEls.current[idx]
+    if (!el || !wrapSelectionInCloze(el, nextClozeNumber(values))) return
+    // The DOM changed without an input event: report it like one.
+    el.dispatchEvent(new Event('input', { bubbles: true }))
   }
 
   return (
@@ -147,6 +147,8 @@ export function EditorPage() {
             </div>
           </div>
 
+          <RichToolbar />
+
           {notetype?.fields.map((name, i) => (
             <div key={name + i} className="grid gap-1.5">
               <div className="flex items-center justify-between">
@@ -157,14 +159,16 @@ export function EditorPage() {
                   </Button>
                 )}
               </div>
-              <Textarea
+              <RichField
                 id={`f${i}`}
-                ref={i === 0 ? firstField : undefined}
-                data-idx={i}
-                rows={i === 0 ? 2 : 3}
+                ref={(el) => {
+                  fieldEls.current[i] = el
+                  if (i === 0) firstField.current = el
+                }}
+                className={i === 0 ? 'min-h-12' : 'min-h-20'}
                 value={values[i]}
                 autoFocus={i === 0 && !editing}
-                onChange={(e) => setFields(values.map((v, j) => (j === i ? e.target.value : v)))}
+                onChange={(html) => setFields((prev) => notetype.fields.map((_f, j) => (j === i ? html : (prev[j] ?? ''))))}
               />
             </div>
           ))}

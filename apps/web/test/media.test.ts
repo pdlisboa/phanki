@@ -26,6 +26,17 @@ beforeEach(async () => {
 })
 
 describe('media', () => {
+  it('keeps formatting attributes but drops script urls', async () => {
+    const html = `<font color="#dc2626">red</font><table><tr><td colspan="2" align="center">x</td></tr></table><a href="javascript:alert(1)">a</a><a href="https://example.com">b</a><iframe src="data:text/html,x"></iframe>`
+    const { result } = renderHook(() => useCardHtml(html))
+    await waitFor(() => expect(result.current).not.toBe(''))
+    expect(result.current).toContain('<font color="#dc2626">')
+    expect(result.current).toContain('colspan="2" align="center"')
+    expect(result.current).not.toContain('javascript:')
+    expect(result.current).toContain('href="https://example.com"')
+    expect(result.current).not.toContain('data:text/html')
+  })
+
   it('lists sounds', () => {
     expect(soundsIn('a [sound:x.mp3] b [sound:y.ogg]')).toEqual(['x.mp3', 'y.ogg'])
   })
