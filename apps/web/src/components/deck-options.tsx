@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { Deck, DeckConfig } from '@phanki/shared'
+import { DEFAULT_DECK_CONFIG, UNLIMITED, type Deck, type DeckConfig } from '@phanki/shared'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -14,6 +15,19 @@ export function DeckOptionsDialog({ deck, onClose }: { deck: Deck; onClose: () =
       <Input id={k} type="number" value={cfg[k] as number} onChange={(e) => setCfg({ ...cfg, [k]: Number(e.target.value) })} {...props} />
     </div>
   )
+  const limit = (k: 'newPerDay' | 'reviewsPerDay', label: string) => {
+    const unlimited = cfg[k] >= UNLIMITED
+    return (
+      <div className="grid gap-1.5">
+        <Label htmlFor={k}>{label}</Label>
+        <Input id={k} type="number" min={0} value={unlimited ? '' : cfg[k]} placeholder={unlimited ? 'Sem limite' : undefined} disabled={unlimited} onChange={(e) => setCfg({ ...cfg, [k]: Number(e.target.value) })} />
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Checkbox checked={unlimited} onCheckedChange={(v) => setCfg({ ...cfg, [k]: v ? UNLIMITED : DEFAULT_DECK_CONFIG[k] })} />
+          Sem limite
+        </label>
+      </div>
+    )
+  }
   const steps = (k: 'learningSteps' | 'relearningSteps', label: string) => (
     <div className="grid gap-1.5">
       <Label htmlFor={k}>{label}</Label>
@@ -28,8 +42,8 @@ export function DeckOptionsDialog({ deck, onClose }: { deck: Deck; onClose: () =
           <DialogDescription>Os limites valem para este deck incluindo os subdecks.</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-4">
-          {num('newPerDay', 'Novas por dia', { min: 0 })}
-          {num('reviewsPerDay', 'Revisões por dia', { min: 0 })}
+          {limit('newPerDay', 'Novas por dia')}
+          {limit('reviewsPerDay', 'Revisões por dia')}
           {num('retention', 'Retenção desejada', { min: 0.7, max: 0.99, step: 0.01 })}
           {num('maxInterval', 'Intervalo máximo (dias)', { min: 1 })}
           {steps('learningSteps', 'Passos de aprendizado')}

@@ -15,6 +15,9 @@ export interface DeckConfig {
   relearningSteps: string[]
 }
 
+/** Daily limit shown as "Sem limite"; high enough that no study day reaches it. */
+export const UNLIMITED = 9999
+
 export const DEFAULT_DECK_CONFIG: DeckConfig = {
   newPerDay: 20,
   reviewsPerDay: 200,
