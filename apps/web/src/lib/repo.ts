@@ -117,3 +117,18 @@ export async function setSuspended(cardIds: string[], suspended: boolean) {
   const cards = (await db.cards.bulkGet(cardIds)).filter(alive)
   await save('cards', cards.map((c) => ({ ...c, suspended: suspended ? (1 as const) : (0 as const) })))
 }
+
+/**
+ * Brings back deleted notes that still have live cards (left behind by an older
+ * deleteDeck), in the deck of their cards. Without the note those cards could be
+ * studied but not found, edited or deleted.
+ */
+export async function restoreNotesOfLiveCards(): Promise<number> {
+  const deckOf = new Map<string, string>()
+  await db.cards.each((c) => {
+    if (alive(c) && !deckOf.has(c.noteId)) deckOf.set(c.noteId, c.deckId)
+  })
+  const notes = (await db.notes.bulkGet([...deckOf.keys()])).filter((n): n is Note => !!n?.deleted)
+  if (notes.length) await save('notes', notes.map((n) => ({ ...n, deleted: 0 as const, deckId: deckOf.get(n.id)! })))
+  return notes.length
+}

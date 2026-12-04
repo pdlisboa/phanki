@@ -3,6 +3,7 @@ import { TABLES, shouldApply, type SyncRecord, type SyncResponse, type TableName
 import { db, setWriteListener, table } from './db'
 import { api, AuthError } from './api'
 import { getSettings, setSettings } from './settings'
+import { restoreNotesOfLiveCards } from './repo'
 
 export type SyncState = { status: 'idle' | 'syncing' | 'error' | 'offline'; lastSync?: number; error?: string; pending: number }
 
@@ -120,7 +121,10 @@ export function startSyncLoop() {
     else if (state.pending) void sync()
   })
   setInterval(() => void sync(), 5 * 60_000)
+  // Repair after the first pull so it sees the server's rows, not a half-synced copy.
   void sync()
+    .then(restoreNotesOfLiveCards)
+    .catch(() => {})
 }
 
 /** Re-download everything from the server (local unsynced edits are still pushed first). */

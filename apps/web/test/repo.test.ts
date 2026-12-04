@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { BASIC_ID, BUILTIN_NOTETYPES, CLOZE_ID, CardState, REVERSED_ID } from '@phanki/shared'
 import { alive, db, ensureBuiltins, save, setWriteListener, table } from '@/lib/db'
-import { addNote, createDeck, deckConfig, deleteDeck, deleteNote, liveDecks, renameDeck, setSuspended, subtreeIds, updateDeckConfig, updateNote } from '@/lib/repo'
+import { addNote, createDeck, restoreNotesOfLiveCards, deckConfig, deleteDeck, deleteNote, liveDecks, renameDeck, setSuspended, subtreeIds, updateDeckConfig, updateNote } from '@/lib/repo'
 import { cn } from '@/lib/utils'
 
 const nt = (id: string) => BUILTIN_NOTETYPES.find((n) => n.id === id)! as any
@@ -62,6 +62,18 @@ describe('decks', () => {
     expect(alive(await db.notes.get(note.id))).toBe(true)
     await deleteDeck(home)
     expect(alive(await db.notes.get(note.id))).toBe(false)
+  })
+
+  it('restores deleted notes that still have live cards', async () => {
+    const deck = await createDeck('Inglês')
+    const kept = await addNote({ deckId: deck.id, notetype: nt(BASIC_ID), fields: ['kept', 'b'], tags: [] })
+    const gone = await addNote({ deckId: deck.id, notetype: nt(BASIC_ID), fields: ['gone', 'b'], tags: [] })
+    await save('notes', [{ ...kept, deckId: 'deck-deleted', deleted: 1 }])
+    await deleteNote(gone.id)
+    expect(await restoreNotesOfLiveCards()).toBe(1)
+    expect(await db.notes.get(kept.id)).toMatchObject({ deleted: 0, deckId: deck.id, dirty: 1, fields: ['kept', 'b'] })
+    expect(alive(await db.notes.get(gone.id))).toBe(false)
+    expect(await restoreNotesOfLiveCards()).toBe(0)
   })
 
   it('soft-deletes a deck with its subdecks, notes and cards', async () => {
