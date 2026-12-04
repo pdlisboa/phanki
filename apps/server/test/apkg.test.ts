@@ -84,7 +84,9 @@ describe('modern .apkg import', () => {
     const now = Date.now()
     const res = await importApkg(await modernApkg(), { store, mediaDir, resetProgress: false, now })
     // The filtered deck is not recreated: its card goes back to its home deck.
-    expect(res).toEqual({ decks: 1, notes: 2, cards: 3, revlogs: 2, media: 2 })
+    // "English" is created as the parent of "English::Grammar".
+    expect(res).toEqual({ decks: 2, notes: 2, cards: 3, revlogs: 2, media: 2 })
+    expect(store.findDeckByName('English')).toBeTruthy()
     expect(store.findDeckByName('Filtered')).toBeUndefined()
 
     const nt = store.get<any>('notetypes', 'anki-nt-1')
@@ -112,6 +114,46 @@ describe('modern .apkg import', () => {
     const res = await importApkg(await modernApkg(), { store, mediaDir: path.join(dir, 'm2'), resetProgress: true })
     expect(res.revlogs).toBe(0)
     expect(store.get<any>('cards', 'anki-c-cz-1')).toMatchObject({ state: CardState.New, reps: 0 })
+  })
+
+  it('keeps notes and cards together when the deck was renamed before a re-import', async () => {
+    const store = createStore(openDb(path.join(dir, `db-${Math.random()}`)))
+    const opts = { store, mediaDir: path.join(dir, 'm4'), resetProgress: false }
+    await importApkg(await modernApkg(), opts)
+    const deck = store.findDeckByName('English::Grammar')!
+    store.apply([{ table: 'decks', data: { ...store.get<any>('decks', deck.id), name: 'Inglês', updatedAt: Date.now() + 1000 } }])
+
+    await importApkg(await modernApkg(), opts)
+    // The re-import makes a fresh "English::Grammar", but existing notes stay with their cards.
+    expect(store.findDeckByName('English::Grammar')!.id).not.toBe(deck.id)
+    expect(store.get<any>('notes', 'anki-n-cz').deckId).toBe(deck.id)
+    expect(store.get<any>('cards', 'anki-c-cz-0').deckId).toBe(deck.id)
+  })
+
+  it('brings cards back when a deleted deck is imported again', async () => {
+    const store = createStore(openDb(path.join(dir, `db-${Math.random()}`)))
+    const opts = { store, mediaDir: path.join(dir, 'm3'), resetProgress: false }
+    await importApkg(await modernApkg(), opts)
+    // What deleting the deck on a client syncs back: deck, notes and cards marked deleted.
+    const later = Date.now() + 1000
+    const deck = store.findDeckByName('English::Grammar')!
+    const del = <T extends object>(row: T) => ({ ...row, deleted: 1 as const, updatedAt: later })
+    store.apply([
+      { table: 'decks', data: del(store.get<any>('decks', deck.id)) },
+      ...['anki-n-cz', 'anki-n-bs'].map((id) => ({ table: 'notes' as const, data: del(store.get<any>('notes', id)) })),
+      ...['anki-c-cz-0', 'anki-c-cz-1', 'anki-c-bs-0'].map((id) => ({ table: 'cards' as const, data: del(store.get<any>('cards', id)) })),
+    ])
+
+    // The deleting device's clock ran ahead of the server's.
+    const res = await importApkg(await modernApkg(), { ...opts, now: later - 500 })
+    expect(res.cards).toBe(3)
+    expect(store.get<any>('notes', 'anki-n-cz').deleted).toBeFalsy()
+    const newDeck = store.findDeckByName('English::Grammar')!
+    for (const id of ['anki-c-cz-0', 'anki-c-cz-1', 'anki-c-bs-0']) {
+      const card = store.get<any>('cards', id)
+      expect(card.deleted).toBeFalsy()
+      expect(card.deckId).toBe(newDeck.id)
+    }
   })
 
   it('rejects files without a collection', async () => {

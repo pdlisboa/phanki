@@ -42,8 +42,18 @@ export async function updateDeckConfig(deck: Deck, config: Partial<DeckConfig>) 
 export async function deleteDeck(deck: Deck) {
   const all = await liveDecks()
   const ids = subtreeIds(all, deck)
-  const notes = (await db.notes.where('deckId').anyOf(ids).toArray()).filter(alive)
   const cards = (await db.cards.where('deckId').anyOf(ids).toArray()).filter(alive)
+  const gone = new Set(cards.map((c) => c.id))
+  // A note goes only when none of its cards live on in another deck: its deckId can
+  // disagree with where its cards are, and a live card needs its note.
+  const byDeck = (await db.notes.where('deckId').anyOf(ids).toArray()).filter(alive)
+  const byCard = (await db.notes.bulkGet([...new Set(cards.map((c) => c.noteId))])).filter(alive)
+  const candidates = [...new Map([...byDeck, ...byCard].map((n) => [n.id, n])).values()]
+  const notes = []
+  for (const n of candidates) {
+    const left = (await db.cards.where('noteId').equals(n.id).toArray()).filter((c) => alive(c) && !gone.has(c.id))
+    if (!left.length) notes.push(n)
+  }
   await save('cards', cards.map((c) => ({ ...c, deleted: 1 as const })))
   await save('notes', notes.map((n) => ({ ...n, deleted: 1 as const })))
   await save('decks', all.filter((d) => ids.includes(d.id)).map((d) => ({ ...d, deleted: 1 as const })))
@@ -106,4 +116,19 @@ export async function deleteNote(noteId: string) {
 export async function setSuspended(cardIds: string[], suspended: boolean) {
   const cards = (await db.cards.bulkGet(cardIds)).filter(alive)
   await save('cards', cards.map((c) => ({ ...c, suspended: suspended ? (1 as const) : (0 as const) })))
+}
+
+/**
+ * Brings back deleted notes that still have live cards (left behind by an older
+ * deleteDeck), in the deck of their cards. Without the note those cards could be
+ * studied but not found, edited or deleted.
+ */
+export async function restoreNotesOfLiveCards(): Promise<number> {
+  const deckOf = new Map<string, string>()
+  await db.cards.each((c) => {
+    if (alive(c) && !deckOf.has(c.noteId)) deckOf.set(c.noteId, c.deckId)
+  })
+  const notes = (await db.notes.bulkGet([...deckOf.keys()])).filter((n): n is Note => !!n?.deleted)
+  if (notes.length) await save('notes', notes.map((n) => ({ ...n, deleted: 0 as const, deckId: deckOf.get(n.id)! })))
+  return notes.length
 }

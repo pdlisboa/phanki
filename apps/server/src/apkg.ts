@@ -125,19 +125,25 @@ export async function importApkg(
       push('notetypes', rec)
     }
 
-    // Decks: reuse an existing deck with the same name
+    // Decks: reuse an existing deck with the same name, and create missing
+    // parents so "Parent::Child" shows up as a tree.
     const deckIds = new Map<number, string>()
+    const created = new Map<string, string>()
     let deckCount = 0
+    const ensureDeck = (name: string): string => {
+      const known = created.get(name) ?? opts.store.findDeckByName(name)?.id
+      if (known) return known
+      const parts = name.split('::')
+      if (parts.length > 1) ensureDeck(parts.slice(0, -1).join('::'))
+      const id = `deck-${crypto.randomUUID()}`
+      created.set(name, id)
+      push('decks', { id, name, updatedAt: now } satisfies Deck)
+      deckCount++
+      return id
+    }
     const usedDecks = new Set((db.prepare('SELECT DISTINCT CASE WHEN odid != 0 THEN odid ELSE did END AS d FROM cards').all() as { d: number }[]).map((r) => r.d))
     for (const [ankiId, name] of readDecks(db)) {
-      if (!usedDecks.has(ankiId)) continue
-      const existing = opts.store.findDeckByName(name)
-      const id = existing?.id ?? `deck-${crypto.randomUUID()}`
-      deckIds.set(ankiId, id)
-      if (!existing) {
-        push('decks', { id, name, updatedAt: now } satisfies Deck)
-        deckCount++
-      }
+      if (usedDecks.has(ankiId)) deckIds.set(ankiId, ensureDeck(name))
     }
 
     // Notes
@@ -151,17 +157,21 @@ export async function importApkg(
       if (!nt) continue
       const id = `anki-n-${n.guid}`
       noteIds.set(n.id, id)
+      const existing = opts.store.get<Note>('notes', id)
       push('notes', {
         id,
         notetypeId: nt.id,
-        deckId: deckIds.get(noteDeck.get(n.id) ?? -1) ?? [...deckIds.values()][0],
+        // A note already in Phanki stays where it is: its cards are not moved, and a
+        // note in another deck than its cards gets deleted along with the wrong deck.
+        deckId: existing && !existing.deleted ? existing.deckId : (deckIds.get(noteDeck.get(n.id) ?? -1) ?? [...deckIds.values()][0]),
         fields: n.flds.split('\x1f'),
         tags: n.tags.trim() ? n.tags.trim().split(/\s+/) : [],
-        updatedAt: now,
+        // Beat any newer edit or deletion so a re-import always wins.
+        updatedAt: Math.max(now, (existing?.updatedAt ?? 0) + 1),
       } satisfies Note)
     }
 
-    // Cards (never overwrite scheduling of a card already in Phanki)
+    // Cards (never overwrite scheduling of a live card already in Phanki; deleted ones come back)
     const cardIds = new Map<number, { id: string; deckId: string }>()
     let cardCount = 0
     for (const c of cardRows) {
@@ -170,8 +180,11 @@ export async function importApkg(
       if (!noteId || !deckId) continue
       const id = `anki-c-${noteId.slice(7)}-${c.ord}`
       cardIds.set(c.id, { id, deckId })
-      if (opts.store.get('cards', id)) continue
-      push('cards', { ...mapCard(c, crt, now, opts.resetProgress), id, noteId, deckId, ord: c.ord, updatedAt: now } satisfies Card)
+      const existing = opts.store.get<Card>('cards', id)
+      if (existing && !existing.deleted) continue
+      // Must beat the deletion's timestamp or last-write-wins keeps the card deleted.
+      const updatedAt = Math.max(now, (existing?.updatedAt ?? 0) + 1)
+      push('cards', { ...mapCard(c, crt, now, opts.resetProgress), id, noteId, deckId, ord: c.ord, updatedAt } satisfies Card)
       cardCount++
     }
 
