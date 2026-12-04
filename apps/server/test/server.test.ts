@@ -77,11 +77,12 @@ describe('server', () => {
     form.append('file', new File([(await makeApkg()) as Uint8Array<ArrayBuffer>], 'deck.apkg'))
     const res = await app.request('/api/import', { method: 'POST', headers: { Authorization: `Bearer ${t}` }, body: form })
     const result = (await res.json()) as any
-    expect(result).toMatchObject({ decks: 1, notes: 2, cards: 2, revlogs: 1, media: 1 })
+    expect(result).toMatchObject({ decks: 2, notes: 2, cards: 2, revlogs: 1, media: 1 })
 
     const pulled = (await syncReq(t, 0, [])).body.changes as any[]
     const deck = pulled.find((c) => c.table === 'decks' && c.data.name === 'English::Verbs')
     expect(deck).toBeTruthy()
+    expect(pulled.some((c) => c.table === 'decks' && c.data.name === 'English')).toBe(true)
     const review = pulled.find((c) => c.table === 'cards' && c.data.id === 'anki-c-g1-0').data
     expect(review.state).toBe(2)
     expect(review.stability).toBe(5)

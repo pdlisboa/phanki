@@ -78,7 +78,7 @@ describe('Phanki container', () => {
     const form = new FormData()
     form.append('file', new File([(await apkg()) as Uint8Array<ArrayBuffer>], 'it.apkg'))
     const res = await fetch(`${url()}/api/import`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form })
-    expect(await res.json()).toMatchObject({ decks: 1, notes: 1, cards: 1, media: 1 })
+    expect(await res.json()).toMatchObject({ decks: 2, notes: 1, cards: 1, media: 1 })
     const media = await fetch(`${url()}/api/media/apple.mp3`, { headers: { Authorization: `Bearer ${token}` } })
     expect(media.headers.get('content-type')).toBe('audio/mpeg')
     expect(new Uint8Array(await media.arrayBuffer())).toEqual(new Uint8Array([0xff, 0xfb, 0x90]))

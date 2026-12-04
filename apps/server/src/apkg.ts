@@ -125,19 +125,25 @@ export async function importApkg(
       push('notetypes', rec)
     }
 
-    // Decks: reuse an existing deck with the same name
+    // Decks: reuse an existing deck with the same name, and create missing
+    // parents so "Parent::Child" shows up as a tree.
     const deckIds = new Map<number, string>()
+    const created = new Map<string, string>()
     let deckCount = 0
+    const ensureDeck = (name: string): string => {
+      const known = created.get(name) ?? opts.store.findDeckByName(name)?.id
+      if (known) return known
+      const parts = name.split('::')
+      if (parts.length > 1) ensureDeck(parts.slice(0, -1).join('::'))
+      const id = `deck-${crypto.randomUUID()}`
+      created.set(name, id)
+      push('decks', { id, name, updatedAt: now } satisfies Deck)
+      deckCount++
+      return id
+    }
     const usedDecks = new Set((db.prepare('SELECT DISTINCT CASE WHEN odid != 0 THEN odid ELSE did END AS d FROM cards').all() as { d: number }[]).map((r) => r.d))
     for (const [ankiId, name] of readDecks(db)) {
-      if (!usedDecks.has(ankiId)) continue
-      const existing = opts.store.findDeckByName(name)
-      const id = existing?.id ?? `deck-${crypto.randomUUID()}`
-      deckIds.set(ankiId, id)
-      if (!existing) {
-        push('decks', { id, name, updatedAt: now } satisfies Deck)
-        deckCount++
-      }
+      if (usedDecks.has(ankiId)) deckIds.set(ankiId, ensureDeck(name))
     }
 
     // Notes

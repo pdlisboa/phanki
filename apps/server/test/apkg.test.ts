@@ -84,7 +84,9 @@ describe('modern .apkg import', () => {
     const now = Date.now()
     const res = await importApkg(await modernApkg(), { store, mediaDir, resetProgress: false, now })
     // The filtered deck is not recreated: its card goes back to its home deck.
-    expect(res).toEqual({ decks: 1, notes: 2, cards: 3, revlogs: 2, media: 2 })
+    // "English" is created as the parent of "English::Grammar".
+    expect(res).toEqual({ decks: 2, notes: 2, cards: 3, revlogs: 2, media: 2 })
+    expect(store.findDeckByName('English')).toBeTruthy()
     expect(store.findDeckByName('Filtered')).toBeUndefined()
 
     const nt = store.get<any>('notetypes', 'anki-nt-1')
