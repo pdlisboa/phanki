@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { deckConfig, updateDeckConfig } from '@/lib/repo'
 
 export function DeckOptionsDialog({ deck, onClose }: { deck: Deck; onClose: () => void }) {
@@ -48,6 +49,20 @@ export function DeckOptionsDialog({ deck, onClose }: { deck: Deck; onClose: () =
           {num('maxInterval', 'Intervalo máximo (dias)', { min: 1 })}
           {steps('learningSteps', 'Passos de aprendizado')}
           {steps('relearningSteps', 'Passos de reaprendizado')}
+          <div className="col-span-2 grid gap-1.5">
+            <Label htmlFor="ttsAutoplay">Ler com voz quando a carta não tiver áudio</Label>
+            <Select value={cfg.ttsAutoplay} onValueChange={(v) => setCfg({ ...cfg, ttsAutoplay: v as DeckConfig['ttsAutoplay'] })}>
+              <SelectTrigger id="ttsAutoplay" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="device">Como nos ajustes do aparelho</SelectItem>
+                <SelectItem value="question">Na frente</SelectItem>
+                <SelectItem value="answer">No verso</SelectItem>
+                <SelectItem value="off">Nunca</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <DialogFooter>
           <Button

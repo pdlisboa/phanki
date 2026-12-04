@@ -14,7 +14,9 @@ Em *Opções* do deck: novas por dia, revisões por dia, retenção desejada (FS
 
 ## Pronúncia
 
-O botão de alto-falante lê o primeiro campo da nota em inglês. Em *Ajustes* dá para tocar automaticamente na frente ou no verso e ajustar a velocidade. Se a carta tem áudio próprio (`[sound:...]`, comum em decks importados), ele toca no lugar da voz sintética.
+O botão de alto-falante lê o primeiro campo da nota em inglês. Em *Ajustes* dá para ler automaticamente na frente ou no verso e ajustar a velocidade; nas *Opções* de cada deck dá para escolher outro comportamento só para aquele deck. Se a carta tem áudio próprio (`[sound:...]`, comum em decks importados ou gravado no editor), ele toca no lugar da voz sintética.
+
+No editor, o microfone ao lado de cada campo grava até 60 segundos e adiciona o áudio ao campo. A gravação toca na hora, mesmo offline, e sobe para o servidor no próximo sync.
 
 ## Importar do Anki
 

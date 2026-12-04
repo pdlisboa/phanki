@@ -24,6 +24,11 @@ function load(): Settings {
 let current = load()
 const listeners = new Set<() => void>()
 
+/** Side read aloud when a card has no audio: the deck's choice, or this device's setting. */
+export function ttsAutoplay(deck: { ttsAutoplay: 'device' | 'question' | 'answer' | 'off' }): Settings['autoplay'] {
+  return deck.ttsAutoplay === 'device' ? current.autoplay : deck.ttsAutoplay
+}
+
 export function getSettings() {
   return current
 }

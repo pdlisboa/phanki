@@ -63,7 +63,7 @@ export function SettingsPage() {
           <CardTitle>Estudo</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-5">
-          <Row label="Tocar áudio automaticamente" description="Usa o áudio da carta ou a voz (TTS) do primeiro campo">
+          <Row label="Ler com voz automaticamente" description="Quando a carta não tem áudio, lê o primeiro campo (TTS). Cada deck pode mudar isso nas opções.">
             <Select value={settings.autoplay} onValueChange={(v) => setSettings({ autoplay: v as typeof settings.autoplay })}>
               <SelectTrigger className="w-full">
                 <SelectValue />
