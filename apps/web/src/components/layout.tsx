@@ -1,15 +1,16 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BarChart3, Layers, Plus, Search, Settings } from 'lucide-react'
+import { reviewOnly } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { SyncIndicator } from './sync-indicator'
 
 const NAV = [
   { to: '/', label: 'Decks', icon: Layers, end: true },
-  { to: '/add', label: 'Adicionar', icon: Plus },
-  { to: '/browse', label: 'Cartas', icon: Search },
+  { to: '/add', label: 'Adicionar', icon: Plus, authoring: true },
+  { to: '/browse', label: 'Cartas', icon: Search, authoring: true },
   { to: '/stats', label: 'Estatísticas', icon: BarChart3 },
   { to: '/settings', label: 'Ajustes', icon: Settings },
-]
+].filter((n) => !(reviewOnly && n.authoring))
 
 export function Layout() {
   const studying = useLocation().pathname.startsWith('/study')
@@ -44,7 +45,12 @@ export function Layout() {
         <Outlet />
       </main>
       {!studying && (
-        <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+        <nav
+          className={cn(
+            'fixed inset-x-0 bottom-0 z-30 grid border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden',
+            NAV.length === 5 ? 'grid-cols-5' : 'grid-cols-3',
+          )}
+        >
           {NAV.map((n) => (
             <NavLink
               key={n.to}

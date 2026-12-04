@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@/components/ui/separator'
 import { api, serverUrl } from '@/lib/api'
 import { db } from '@/lib/db'
-import { isNative } from '@/lib/platform'
+import { isNative, reviewOnly } from '@/lib/platform'
 import { setSettings, useSettings } from '@/lib/settings'
 import { fullResync, sync, useSyncState } from '@/lib/sync'
 import { speak } from '@/lib/tts'
@@ -63,7 +63,10 @@ export function SettingsPage() {
           <CardTitle>Estudo</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-5">
-          <Row label="Ler com voz automaticamente" description="Quando a carta não tem áudio, lê o primeiro campo (TTS). Cada deck pode mudar isso nas opções.">
+          <Row
+            label="Ler com voz automaticamente"
+            description={`Quando a carta não tem áudio, lê o primeiro campo (TTS).${reviewOnly ? ' Vale para os decks que seguem o aparelho.' : ' Cada deck pode mudar isso nas opções.'}`}
+          >
             <Select value={settings.autoplay} onValueChange={(v) => setSettings({ autoplay: v as typeof settings.autoplay })}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -107,24 +110,26 @@ export function SettingsPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Importar do Anki</CardTitle>
-          <CardDescription>Arquivo .apkg exportado pelo Anki (com mídia). Reimportar o mesmo deck atualiza as notas sem duplicar.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4">
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={resetProgress} onCheckedChange={(v) => setResetProgress(!!v)} />
-            Começar do zero (ignorar o progresso e o histórico do Anki)
-          </label>
-          <input ref={fileRef} type="file" accept=".apkg,.colpkg" className="hidden" onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} />
-          <Button variant="outline" disabled={importing || syncState.status === 'offline'} onClick={() => fileRef.current?.click()}>
-            {importing ? <Loader2 className="animate-spin" /> : <Upload />}
-            {importing ? 'Importando…' : 'Escolher arquivo .apkg'}
-          </Button>
-          {syncState.status === 'offline' && <p className="text-xs text-muted-foreground">A importação precisa de conexão com o servidor.</p>}
-        </CardContent>
-      </Card>
+      {!reviewOnly && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Importar do Anki</CardTitle>
+            <CardDescription>Arquivo .apkg exportado pelo Anki (com mídia). Reimportar o mesmo deck atualiza as notas sem duplicar.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={resetProgress} onCheckedChange={(v) => setResetProgress(!!v)} />
+              Começar do zero (ignorar o progresso e o histórico do Anki)
+            </label>
+            <input ref={fileRef} type="file" accept=".apkg,.colpkg" className="hidden" onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])} />
+            <Button variant="outline" disabled={importing || syncState.status === 'offline'} onClick={() => fileRef.current?.click()}>
+              {importing ? <Loader2 className="animate-spin" /> : <Upload />}
+              {importing ? 'Importando…' : 'Escolher arquivo .apkg'}
+            </Button>
+            {syncState.status === 'offline' && <p className="text-xs text-muted-foreground">A importação precisa de conexão com o servidor.</p>}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader>

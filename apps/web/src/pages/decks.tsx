@@ -13,6 +13,7 @@ import { useDecks } from '@/hooks/use-decks'
 import { allDeckCounts, type DeckCounts } from '@/lib/queue'
 import { createDeck, deleteDeck, renameDeck } from '@/lib/repo'
 import { alive, db } from '@/lib/db'
+import { reviewOnly } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 import { NameDialog } from '@/components/name-dialog'
 import { DeckOptionsDialog } from '@/components/deck-options'
@@ -86,9 +87,11 @@ export function DecksPage() {
 
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Decks</h1>
-        <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'create' })}>
-          <FolderPlus /> Novo deck
-        </Button>
+        {!reviewOnly && (
+          <Button variant="outline" size="sm" onClick={() => setDialog({ kind: 'create' })}>
+            <FolderPlus /> Novo deck
+          </Button>
+        )}
       </div>
 
       <Card className="gap-0 overflow-hidden py-0">
@@ -99,7 +102,7 @@ export function DecksPage() {
             <span className="w-8 text-right">Apr.</span>
             <span className="w-8 text-right">Rev.</span>
           </div>
-          <span className="w-10" />
+          <span className={reviewOnly ? 'w-4' : 'w-10'} />
         </div>
         {!decks && <Skeleton className="m-4 h-10" />}
         {visible.map((d) => {
@@ -121,30 +124,34 @@ export function DecksPage() {
                 </Link>
               </div>
               <Counts c={counts?.get(d.id)} />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="mx-1" aria-label="Opções do deck">
-                    <MoreVertical />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setDialog({ kind: 'options', deck: d })}>
-                    <Settings2 /> Opções
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDialog({ kind: 'rename', deck: d })}>
-                    <Pencil /> Renomear
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => setDialog({ kind: 'delete', deck: d })}>
-                    <Trash2 /> Excluir
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {reviewOnly ? (
+                <span className="w-4" />
+              ) : (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="mx-1" aria-label="Opções do deck">
+                      <MoreVertical />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setDialog({ kind: 'options', deck: d })}>
+                      <Settings2 /> Opções
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setDialog({ kind: 'rename', deck: d })}>
+                      <Pencil /> Renomear
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => setDialog({ kind: 'delete', deck: d })}>
+                      <Trash2 /> Excluir
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           )
         })}
       </Card>
-      <p className="text-center text-xs text-muted-foreground">Use "Pai::Filho" no nome para criar subdecks.</p>
+      {!reviewOnly && <p className="text-center text-xs text-muted-foreground">Use "Pai::Filho" no nome para criar subdecks.</p>}
 
       <NameDialog
         key={dialog ? `${dialog.kind}-${'deck' in dialog ? dialog.deck.id : ''}` : 'closed'}
