@@ -157,14 +157,17 @@ export async function importApkg(
       if (!nt) continue
       const id = `anki-n-${n.guid}`
       noteIds.set(n.id, id)
+      const existing = opts.store.get<Note>('notes', id)
       push('notes', {
         id,
         notetypeId: nt.id,
-        deckId: deckIds.get(noteDeck.get(n.id) ?? -1) ?? [...deckIds.values()][0],
+        // A note already in Phanki stays where it is: its cards are not moved, and a
+        // note in another deck than its cards gets deleted along with the wrong deck.
+        deckId: existing && !existing.deleted ? existing.deckId : (deckIds.get(noteDeck.get(n.id) ?? -1) ?? [...deckIds.values()][0]),
         fields: n.flds.split('\x1f'),
         tags: n.tags.trim() ? n.tags.trim().split(/\s+/) : [],
         // Beat any newer edit or deletion so a re-import always wins.
-        updatedAt: Math.max(now, (opts.store.get<Note>('notes', id)?.updatedAt ?? 0) + 1),
+        updatedAt: Math.max(now, (existing?.updatedAt ?? 0) + 1),
       } satisfies Note)
     }
 

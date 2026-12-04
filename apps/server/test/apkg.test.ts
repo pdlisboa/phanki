@@ -116,6 +116,20 @@ describe('modern .apkg import', () => {
     expect(store.get<any>('cards', 'anki-c-cz-1')).toMatchObject({ state: CardState.New, reps: 0 })
   })
 
+  it('keeps notes and cards together when the deck was renamed before a re-import', async () => {
+    const store = createStore(openDb(path.join(dir, `db-${Math.random()}`)))
+    const opts = { store, mediaDir: path.join(dir, 'm4'), resetProgress: false }
+    await importApkg(await modernApkg(), opts)
+    const deck = store.findDeckByName('English::Grammar')!
+    store.apply([{ table: 'decks', data: { ...store.get<any>('decks', deck.id), name: 'Inglês', updatedAt: Date.now() + 1000 } }])
+
+    await importApkg(await modernApkg(), opts)
+    // The re-import makes a fresh "English::Grammar", but existing notes stay with their cards.
+    expect(store.findDeckByName('English::Grammar')!.id).not.toBe(deck.id)
+    expect(store.get<any>('notes', 'anki-n-cz').deckId).toBe(deck.id)
+    expect(store.get<any>('cards', 'anki-c-cz-0').deckId).toBe(deck.id)
+  })
+
   it('brings cards back when a deleted deck is imported again', async () => {
     const store = createStore(openDb(path.join(dir, `db-${Math.random()}`)))
     const opts = { store, mediaDir: path.join(dir, 'm3'), resetProgress: false }
