@@ -3,6 +3,7 @@ import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Layout } from '@/components/layout'
 import { useSettings } from '@/lib/settings'
+import { reviewOnly } from '@/lib/platform'
 import { useTheme } from '@/hooks/use-theme'
 import { LoginPage } from '@/pages/login'
 import { DecksPage } from '@/pages/decks'
@@ -23,9 +24,13 @@ export function App() {
         <Route element={token ? <Layout /> : <Navigate to="/login" replace />}>
           <Route index element={<DecksPage />} />
           <Route path="study/:deckId" element={<StudyPage />} />
-          <Route path="add" element={<EditorPage />} />
-          <Route path="edit/:noteId" element={<EditorPage />} />
-          <Route path="browse" element={<BrowsePage />} />
+          {!reviewOnly && (
+            <>
+              <Route path="add" element={<EditorPage />} />
+              <Route path="edit/:noteId" element={<EditorPage />} />
+              <Route path="browse" element={<BrowsePage />} />
+            </>
+          )}
           <Route path="stats" element={<StatsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

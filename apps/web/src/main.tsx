@@ -7,10 +7,6 @@ import { isNative } from './lib/platform'
 import { startSyncLoop } from './lib/sync'
 import './index.css'
 
-declare global {
-  const __APP_VERSION__: string
-}
-
 async function boot() {
   await ensureBuiltins()
   void navigator.storage?.persist?.()

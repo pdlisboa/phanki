@@ -8,6 +8,10 @@
 
 O app aceita servidor sem HTTPS na rede local, mas para uso fora de casa use HTTPS.
 
+## O que o app faz
+
+O app é só para estudar. Ele mostra os decks, as estatísticas e os ajustes do aparelho: servidor, voz e tema. Adicionar e editar notas, a lista de cartas, a importação do Anki e criar, renomear, excluir ou configurar decks ficam na versão web, e tudo chega ao celular pelo sync.
+
 ## Assinatura do APK
 
 O Android só instala uma atualização por cima da anterior se as duas forem assinadas com a **mesma chave**. Por isso a chave é gerada uma vez e guardada nos secrets do GitHub.

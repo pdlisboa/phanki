@@ -15,6 +15,7 @@ import { playSound, soundsIn, useCardHtml } from '@/lib/media'
 import { speak, stopSpeaking } from '@/lib/tts'
 import { ttsAutoplay } from '@/lib/settings'
 import { sync } from '@/lib/sync'
+import { reviewOnly } from '@/lib/platform'
 import { cn } from '@/lib/utils'
 
 interface Current {
@@ -192,7 +193,7 @@ export function StudyPage() {
         <Button variant="ghost" size="icon" onClick={() => void undo()} disabled={!undoStack.length} aria-label="Desfazer">
           <Undo2 />
         </Button>
-        {current && (
+        {current && !reviewOnly && (
           <Button variant="ghost" size="icon" asChild>
             <Link to={`/edit/${current.note.id}`} aria-label="Editar nota">
               <Pencil />
