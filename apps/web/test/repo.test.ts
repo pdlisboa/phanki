@@ -52,6 +52,18 @@ describe('decks', () => {
     expect(deckConfig(undefined).retention).toBe(0.9)
   })
 
+  it('keeps a note whose cards live in another deck', async () => {
+    const home = await createDeck('Home')
+    const other = await createDeck('Other')
+    const note = await addNote({ deckId: home.id, notetype: nt(BASIC_ID), fields: ['a', 'b'], tags: [] })
+    // Note and card disagree on the deck, as a re-import used to leave them.
+    await save('notes', [{ ...note, deckId: other.id }])
+    await deleteDeck(other)
+    expect(alive(await db.notes.get(note.id))).toBe(true)
+    await deleteDeck(home)
+    expect(alive(await db.notes.get(note.id))).toBe(false)
+  })
+
   it('soft-deletes a deck with its subdecks, notes and cards', async () => {
     const deck = await createDeck('P::C')
     await addNote({ deckId: deck.id, notetype: nt(BASIC_ID), fields: ['a', 'b'], tags: [] })
