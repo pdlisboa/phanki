@@ -25,6 +25,13 @@ async function mediaUrl(name: string): Promise<string | undefined> {
 const SOUND_RE = /\[sound:([^\]]+)\]/g
 const SRC_RE = /<img[^>]+src=["']([^"']+)["']/gi
 
+/**
+ * DOMPurify tests every attribute value that is not on its short safe list against
+ * this, so it must accept plain values ("#dc2626", "2", "center") and refuse only
+ * schemes other than http(s), blob and data:image (no javascript:, no data:text/html).
+ */
+const SAFE_VALUE = /^(?:(?:https?|blob):|data:image\/|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i
+
 function isLocal(src: string) {
   return !/^(https?:|data:|blob:)/i.test(src)
 }
@@ -49,7 +56,7 @@ export function useCardHtml(html: string): string {
         const url = await mediaUrl(decodeURIComponent(name))
         if (url) result = result.split(`"${name}"`).join(`"${url}"`).split(`'${name}'`).join(`'${url}'`)
       }
-      const clean = DOMPurify.sanitize(result, { ADD_ATTR: ['data-sound', 'data-tts'], ALLOWED_URI_REGEXP: /^(?:https?:|blob:|data:image\/)/i })
+      const clean = DOMPurify.sanitize(result, { ADD_ATTR: ['data-sound', 'data-tts'], ALLOWED_URI_REGEXP: SAFE_VALUE })
       if (!cancelled) setOut(clean)
     })()
     return () => {
