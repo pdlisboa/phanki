@@ -28,8 +28,8 @@ No Anki: *Arquivo → Exportar → Pacote de deck (.apkg)*, incluindo a mídia. 
 
 | Tecla | Ação |
 | --- | --- |
-| `Espaço` / `Enter` | Mostrar resposta; com a resposta à mostra, responder "Bom" |
-| `1` `2` `3` `4` | Errei, Difícil, Bom, Fácil |
+| `Espaço` / `Enter` | Mostrar resposta; com a resposta à mostra, responder "Acertei" |
+| `1` `2` | Errei, Acertei |
 | `R` | Repetir áudio |
 | `U` ou `Ctrl/⌘+Z` | Desfazer a última resposta |
 | `Ctrl/⌘+Enter` | Salvar no editor |

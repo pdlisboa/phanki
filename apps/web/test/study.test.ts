@@ -22,7 +22,7 @@ describe('scheduler', () => {
   it('previews and answers a new card with FSRS', () => {
     const now = new Date()
     const c = card()
-    expect(previewIntervals(c, DEFAULT_DECK_CONFIG, now)).toEqual(['1min', '6min', '10min', expect.stringMatching(/d$/)])
+    expect(previewIntervals(c, DEFAULT_DECK_CONFIG, now)).toEqual(['1min', '10min'])
     const good = answerCard(c, Rating.Good, DEFAULT_DECK_CONFIG, 120_000, now)
     expect(good.card).toMatchObject({ state: CardState.Learning, reps: 1, id: 'c' })
     expect(good.card.due - now.getTime()).toBe(10 * MIN)
